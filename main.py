@@ -1,6 +1,4 @@
-def main():
-    print("Hello from elarin!")
-
+from elarin.cli import main
 
 if __name__ == "__main__":
     main()
