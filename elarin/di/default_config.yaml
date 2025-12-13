@@ -2,3 +2,7 @@ llm:
   type: google
   api_key: ${GOOGLE_API_KEY:YOUR_GOOGLE_API_KEY}
   model: gemini-2.5-flash
+sandbox:
+  type: python
+  python: "==3.13.*"
+  dependencies: []

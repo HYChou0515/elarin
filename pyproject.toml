@@ -20,6 +20,12 @@ google = [
 
 [dependency-groups]
 dev = [
+    "coverage>=7.13.0",
     "pytest>=9.0.2",
     "ruff>=0.14.9",
+]
+
+[tool.uv.workspace]
+members = [
+    "sandboxes/sandbox_Sat Dec 13 09:47:48 2025_rvtqqm2d",
 ]

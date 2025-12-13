@@ -4,6 +4,8 @@ from msgspec import convert
 from elarin.domain.model.sys_config import SysConfig
 from elarin.domain.service.llm.google import GoogleLLMService
 from elarin.domain.service.llm.interface import ILLMService
+from elarin.domain.service.sandbox.interface import ISandboxService
+from elarin.domain.service.sandbox.python import SandboxService
 
 default_config = Path(__file__).parent.joinpath("default_config.yaml")
 
@@ -15,10 +17,16 @@ class Container(containers.DeclarativeContainer):
     )
     config_: SysConfig = sys_config.provided
 
-    llm_svc: providers.Factory[ILLMService] = providers.Factory(
-        GoogleLLMService, config_.llm
-    )
     llm_svc: providers.Factory[ILLMService] = providers.Selector(
         config.llm.type,
         google=providers.Factory(GoogleLLMService, config_.llm),
     )
+
+    sandbox_svc: providers.Factory[ISandboxService] = providers.Selector(
+        config.sandbox.type,
+        python=providers.Factory(SandboxService, config_.sandbox),
+    )
+
+
+def get_container() -> Container:
+    return Container()
