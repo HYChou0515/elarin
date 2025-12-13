@@ -77,8 +77,10 @@ class SandboxService(ISandboxService):
             ],
             cwd=tmpd,
         )
-        sp.run(
-            ["uv", "add", "--no-sync", *self.config.dependencies],
-            cwd=tmpd,
-        )
+        if self.config.dependencies:
+            sp.run(
+                ["uv", "add", "--no-sync", *self.config.dependencies],
+                cwd=tmpd,
+            )
+        sp.run(["uv", "lock"], cwd=tmpd)
         return Sandbox.from_uv(Path(tmpd))

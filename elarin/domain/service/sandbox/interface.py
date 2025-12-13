@@ -1,15 +1,42 @@
 from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
+from pathlib import Path
 from elarin.domain.model.sandbox import RunOutput
 
 
 class ISandbox(ABC):
+    """Interface for a sandbox environment.
+
+    A sandbox is a working environment isolated from the host system.
+    A sandbox has one python interpreter and its own set of dependencies.
+    """
+
     @abstractmethod
     def run_code(self, code: str) -> RunOutput:
-        pass
+        """Run the given code in the sandbox and return the output."""
+
+    @abstractmethod
+    def add_file(self, filepath: Path, to: str = "./") -> Path:
+        """Add a file to the sandbox and return the path inside the sandbox.
+
+        to: str
+            If ends with '/', add file to the directory inside the sandbox.
+            Otherwise, add file with the given name inside the sandbox.
+
+            Raises FileOutsideSandboxError if the destination path is outside the sandbox.
+        """
+
+    @abstractmethod
+    def run_program(self, filepath: Path) -> RunOutput:
+        """Run a program file inside the sandbox and return the output.
+
+        Will run like `python <filepath>`.
+
+        Raises FileOutsideSandboxError if the file does not exist inside the sandbox.
+        """
 
 
 class ISandboxService(ABC):
     @abstractmethod
     def create_sandbox(self) -> AbstractContextManager[ISandbox]:
-        pass
+        """Create and return new sandbox."""
