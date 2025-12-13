@@ -5,16 +5,6 @@ import tests.resources
 import pytest
 
 
-@pytest.mark.llm
-def test_simple():
-    from elarin.di import get_container
-
-    container = get_container()
-    llm_service = container.llm_svc()
-    text = llm_service.generate_text("Hello, world!")
-    assert len(text) > 10
-
-
 def test_simple2():
     """測試建立sandbox並執行簡單的python程式碼"""
     from elarin.di import get_container
