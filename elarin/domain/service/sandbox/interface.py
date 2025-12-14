@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from pathlib import Path
-from elarin.domain.model.sandbox import RunOutput
+from elarin.domain.model.sandbox import TrackedRunOutput
 
 
 class ISandbox(ABC):
@@ -12,7 +12,7 @@ class ISandbox(ABC):
     """
 
     @abstractmethod
-    def run_code(self, code: str) -> RunOutput:
+    def run_code(self, code: str) -> TrackedRunOutput:
         """Run the given code in the sandbox and return the output."""
 
     @abstractmethod
@@ -33,7 +33,7 @@ class ISandbox(ABC):
         """
 
     @abstractmethod
-    def run_program(self, filepath: Path) -> RunOutput:
+    def run_program(self, filepath: Path) -> TrackedRunOutput:
         """Run a program file inside the sandbox and return the output.
 
         Will run like `python <filepath>`.

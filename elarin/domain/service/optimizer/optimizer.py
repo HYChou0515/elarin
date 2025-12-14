@@ -12,8 +12,8 @@ class OptimizerService(IOptimizerService):
     def optimize_code(self, source_code: Path) -> str:
         """Optimize the given source code and return the optimized code."""
         with self.sandbox_service.create_sandbox() as sandbox:
-            sandbox_path = sandbox.add_file(source_code, to="./")
+            sandbox_path = sandbox.add_file(source_code)
             code = sandbox.run_program(sandbox_path)
-            if code.return_code != 0:
+            if code.status_code != 0:
                 raise RuntimeError(f"Code optimization failed: {code.stderr}")
         return source_code.read_text()

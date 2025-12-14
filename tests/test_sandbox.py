@@ -59,8 +59,10 @@ def test_add_file():
     container = get_container()
     sandbox_svc = container.sandbox_svc()
     with sandbox_svc.create_sandbox() as sandbox:
-        dst = sandbox.add_file(src, ".")
+        dst = sandbox.add_file(src)
         assert dst.name == "exam1.py"
+        with pytest.raises(SandboxFileExistsError):
+            sandbox.add_file(src, ".")
         with pytest.raises(SandboxFileExistsError):
             sandbox.add_file(src, "./")
         with pytest.raises(SandboxFileExistsError):
