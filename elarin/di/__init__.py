@@ -17,9 +17,9 @@ class Container(containers.DeclarativeContainer):
     )
     config_: SysConfig = sys_config.provided
 
-    llm_svc: providers.Factory[ILLMService] = providers.Selector(
+    llm_svc: providers.Singleton[ILLMService] = providers.Selector(
         config.llm.type,
-        google=providers.Factory(GoogleLLMService, config_.llm),
+        google=providers.Singleton(GoogleLLMService, config_.llm),
     )
 
     sandbox_svc: providers.Factory[ISandboxService] = providers.Selector(

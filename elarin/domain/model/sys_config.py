@@ -3,6 +3,7 @@ from msgspec import Struct
 
 
 class LLMConfig_Google(Struct, kw_only=True, tag="google"):
+    provider: str
     model: str
     api_key: str
 
