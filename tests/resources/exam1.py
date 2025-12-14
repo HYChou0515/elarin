@@ -34,6 +34,16 @@ class Solution:
 
 
 if __name__ == "__main__":
-    # Test case
+    import json
+
+    with open("input.json", "r") as f:
+        data = json.load(f)
+
     sol = Solution()
-    print(sol.lengthOfLongestSubstring("abcabcbb"))  # Expected output: 3
+    outputs = []
+    for input_d in data["data_in"]:
+        output = sol.lengthOfLongestSubstring(input_d)
+        outputs.append(output)
+
+    with open("output.json", "w") as f:
+        json.dump({"data_out": outputs}, f)

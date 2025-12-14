@@ -1,3 +1,5 @@
+from collections.abc import Generator
+from contextlib import contextmanager
 from elarin.domain.model.sys_config import LLMConfig_Google
 from elarin.domain.service.llm.interface import ILLMService
 import dspy
@@ -25,6 +27,11 @@ class GoogleLLMService(ILLMService):
             model=self.model, contents=prompt
         )
         return response.text
+
+    @contextmanager
+    def load_llm(self) -> Generator[dspy.LM]:
+        with dspy.context(lm=self.lm):
+            yield self.lm
 
     def question_answer(self, question: str) -> str:
         with dspy.context(lm=self.lm):

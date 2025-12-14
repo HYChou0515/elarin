@@ -41,6 +41,10 @@ class Sandbox(ISandbox):
         assert_exists(self.sandbox_dir, "Sandbox directory")
         assert_exists(self.python_executable, "Python executable in sandbox")
 
+    @property
+    def workdir(self) -> Path:
+        return self.sandbox_dir
+
     def assert_inside_sandbox(self, path: Path, description: str | None = None) -> None:
         description = description or str(path)
         path = Path(path).resolve()
@@ -76,7 +80,6 @@ class Sandbox(ISandbox):
                 while process.poll() is None:
                     now = time.time()
                     dt = now - last_time
-                    last_time = now
 
                     try:
                         children = p.children(recursive=True)
@@ -95,9 +98,8 @@ class Sandbox(ISandbox):
                                 current_rss += proc.memory_info().rss / (1 << 20)  # MB
 
                                 # CPU Percent
-                                current_cpu_percent += (
-                                    proc.cpu_percent() / 100
-                                )  # 100% = 1 core
+                                current_cpu_percent += proc.cpu_percent()
+
                             except (psutil.NoSuchProcess, psutil.AccessDenied):
                                 continue
 
@@ -106,13 +108,13 @@ class Sandbox(ISandbox):
                             monitor_info["max_memory"], current_rss
                         )
                         monitor_info["max_cpu"] = max(
-                            monitor_info["max_cpu"], current_cpu_percent
+                            monitor_info["max_cpu"], current_cpu_percent / 100
                         )
                         monitor_info["memory_time"] += current_rss * dt
 
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         break
-                    time.sleep(0.01)
+                    time.sleep(0.1)
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pass
 

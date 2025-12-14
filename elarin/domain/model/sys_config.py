@@ -30,6 +30,13 @@ class SandboxConfig__Python(BaseSandboxConfig, kw_only=True, tag="python"):
 SandboxConfig = SandboxConfig__Uv | SandboxConfig__Python
 
 
+class LoggerConfig(Struct, kw_only=True):
+    level: str = "WARNING"
+    format: str = "[%(asctime)s] %(levelname)s in %(module)s: %(message)s"
+    datefmt: str = "%Y-%m-%d %H:%M:%S"
+
+
 class SysConfig(Struct):
     llm: LLMConfig
     sandbox: SandboxConfig
+    logger: LoggerConfig

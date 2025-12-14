@@ -1,7 +1,7 @@
 from pathlib import Path
 from dependency_injector import containers, providers
-from msgspec import convert
 from elarin.domain.model.sys_config import SysConfig
+from elarin.domain.service.config import ConfigService, IConfigService
 from elarin.domain.service.llm.google import GoogleLLMService
 from elarin.domain.service.llm.interface import ILLMService
 from elarin.domain.service.optimizer.interface import IOptimizerService
@@ -14,10 +14,10 @@ default_config = Path(__file__).parent.joinpath("default_config.yaml")
 
 class Container(containers.DeclarativeContainer):
     config = providers.Configuration(yaml_files=[default_config])
-    sys_config: providers.Singleton[SysConfig] = providers.Singleton(
-        convert, config, SysConfig
+    config_svc: providers.Singleton[IConfigService] = providers.Singleton(
+        ConfigService, config_dict=config
     )
-    config_: SysConfig = sys_config.provided
+    config_: SysConfig = config_svc.provided.setup.call()
 
     llm_svc: providers.Singleton[ILLMService] = providers.Selector(
         config.llm.type,

@@ -15,6 +15,11 @@ class ISandbox(ABC):
     def run_code(self, code: str) -> TrackedRunOutput:
         """Run the given code in the sandbox and return the output."""
 
+    @property
+    @abstractmethod
+    def workdir(self) -> Path:
+        """Return the working directory path inside the sandbox."""
+
     @abstractmethod
     def add_file(self, filepath: Path, to: str = "./") -> Path:
         """Add a file to the sandbox and return the path inside the sandbox.

@@ -7,3 +7,7 @@ sandbox:
   type: python
   python: "==3.13.*"
   dependencies: []
+logger:
+  level: INFO
+  format:  "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+  datefmt: "%Y-%m-%d %H:%M:%S"

@@ -1,4 +1,7 @@
 from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
+
+import dspy
 
 
 class ILLMService(ABC):
@@ -8,4 +11,8 @@ class ILLMService(ABC):
 
     @abstractmethod
     def question_answer(self, question: str) -> str:
+        pass
+
+    @abstractmethod
+    def load_llm(self) -> AbstractContextManager[dspy.LM]:
         pass
