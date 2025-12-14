@@ -13,8 +13,16 @@ class SandboxError(ElarinError):
 class FileOutsideSandboxError(SandboxError):
     """Error class for sandbox-related errors."""
 
+
+class SandboxFileNotFoundError(SandboxError):
     pass
 
 
-class FileNotFoundError(ElarinError):
+class SandboxFileExistsError(SandboxError):
+    pass
+
+
+class ElarinBugError(ElarinError):
+    """Error class for internal bugs in Elarin."""
+
     pass

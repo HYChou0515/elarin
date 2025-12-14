@@ -26,7 +26,19 @@ dev = [
     "ruff>=0.14.9",
 ]
 
-[tool.uv.workspace]
-members = [
-    "sandboxes/sandbox_Sat Dec 13 09:47:48 2025_rvtqqm2d",
+[tool.coverage.report]
+exclude_also = [
+    'def __repr__',
+    'if self.debug:',
+    'if settings.DEBUG',
+    'raise AssertionError',
+    'raise NotImplementedError',
+    'raise ElarinBugError',
+    'if 0:',
+    'if __name__ == .__main__.:',
+    'if TYPE_CHECKING:',
+    'class .*\bProtocol\):',
+    '@(abc\.)?abstractmethod',
+    "except ImportError:",
+    "warnings.warn.*ElarinBugError",
 ]

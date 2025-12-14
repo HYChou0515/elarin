@@ -31,19 +31,6 @@ def test_simple2():
         assert out["numpy_version"].startswith("2.")
 
 
-def test_simple3():
-    from elarin.di import get_container
-    from elarin.port.out.exception import FileOutsideSandboxError
-
-    src = Path(tests.resources.__file__).parent / "exam1.py"
-
-    container = get_container()
-    sandbox_svc = container.sandbox_svc()
-    with pytest.raises(FileOutsideSandboxError):
-        with sandbox_svc.create_sandbox() as sandbox:
-            sandbox.add_file(src, "../../")
-
-
 def test_simple4():
     """測試執行指定的python module檔案"""
     from elarin.di import get_container
@@ -58,3 +45,30 @@ def test_simple4():
         assert result.status_code == 0
         out = json.loads(result.stdout)
         assert out == 3
+
+
+def test_add_file():
+    from elarin.di import get_container
+    from elarin.port.out.exception import (
+        SandboxFileExistsError,
+        FileOutsideSandboxError,
+    )
+
+    src = Path(tests.resources.__file__).parent / "exam1.py"
+
+    container = get_container()
+    sandbox_svc = container.sandbox_svc()
+    with sandbox_svc.create_sandbox() as sandbox:
+        dst = sandbox.add_file(src, ".")
+        assert dst.name == "exam1.py"
+        with pytest.raises(SandboxFileExistsError):
+            sandbox.add_file(src, "./")
+        with pytest.raises(SandboxFileExistsError):
+            sandbox.add_file(src, "./exam1.py")
+        dst = sandbox.add_file(src, "./exam2.py")
+        assert dst.name == "exam2.py"
+        with pytest.raises(FileOutsideSandboxError):
+            sandbox.add_file(src, "../../")
+        dst = sandbox.add_file(src, "subdir/")
+        assert dst.name == "exam1.py"
+        assert dst.parent.name == "subdir"

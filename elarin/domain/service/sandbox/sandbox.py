@@ -8,13 +8,18 @@ import time
 import threading
 from elarin.domain.service.sandbox.util.subprocess import subprocess as sp
 from elarin.domain.model.sandbox import RunOutput, TrackedRunOutput
-from elarin.port.out.exception import FileOutsideSandboxError, FileNotFoundError
+from elarin.port.out.exception import (
+    ElarinBugError,
+    FileOutsideSandboxError,
+    SandboxFileExistsError,
+    SandboxFileNotFoundError,
+)
 
 
 def assert_exists(path: Path, description: str | None = None) -> None:
     description = description or str(path)
     if not path.exists():
-        raise FileNotFoundError(f"{description} not found at path: {path}")
+        raise SandboxFileNotFoundError(f"{description} not found at path: {path}")
 
 
 def build_run_output(process: subprocess.CompletedProcess) -> RunOutput:
@@ -153,16 +158,29 @@ class Sandbox(ISandbox):
             [str(self.python_executable), str(filepath)],
         )
 
-    def add_file(self, filepath: Path, to: str = "./") -> Path:
+    def add_file(self, filepath: Path, to: str = ".") -> Path:
         filepath = Path(filepath)
         assert_exists(filepath)
-        if to.endswith("/"):
+        dst = self.sandbox_dir / to
+        if dst.exists() and dst.is_file():
+            raise SandboxFileExistsError(f"Destination file already exists: {dst}")
+        elif dst.exists() and dst.is_dir():
+            dest_path = dst / filepath.name
+        elif to.endswith("/"):
+            (self.sandbox_dir / to).mkdir(parents=True)
             dest_path = self.sandbox_dir / to / filepath.name
         else:
+            (self.sandbox_dir / to).parent.mkdir(parents=True, exist_ok=True)
             dest_path = self.sandbox_dir / to
+
+        if dest_path.is_dir():
+            raise ElarinBugError(f"Destination path is a directory: {dest_path}")
+        if dest_path.is_file():
+            raise SandboxFileExistsError(
+                f"Destination file already exists: {dest_path}"
+            )
         dest_path = dest_path.resolve()
         self.assert_inside_sandbox(dest_path, "Destination path")
-        dest_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(filepath, dest_path)
         return dest_path
 

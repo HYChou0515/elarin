@@ -20,10 +20,16 @@ class ISandbox(ABC):
         """Add a file to the sandbox and return the path inside the sandbox.
 
         to: str
-            If ends with '/', add file to the directory inside the sandbox.
+            Destination path inside the sandbox.
+            If exists as a directory or ends with '/',
+            add file to the directory inside the sandbox.
+
+            If exists as a file, raise SandboxFileExistsError.
+
             Otherwise, add file with the given name inside the sandbox.
 
-            Raises FileOutsideSandboxError if the destination path is outside the sandbox.
+        Raises FileOutsideSandboxError if the destination path is outside the sandbox.
+        Raises SandboxFileExistsError if the destination file already exists inside the sandbox.
         """
 
     @abstractmethod
