@@ -1,3 +1,5 @@
+from collections.abc import Callable
+import functools
 import inspect
 import json
 from pathlib import Path
@@ -15,11 +17,26 @@ from func_timeout import func_set_timeout
 import subprocess
 import tempfile
 
-from typing import List, Dict
+from typing import ClassVar, List, Dict
 import logging
 
 logger = logging.getLogger(__name__)
 
+def as_tool(name: str |Callable| None = None):
+    def decorator(func):
+        if name is func:
+            tool_name = func.__name__
+        else:
+            tool_name = name or func.__name__
+        @functools.wraps(func)
+        def wrapped(self, *args, **kwargs):
+            logger.info(f"using tool: {tool_name}")
+            return func(self, *args, **kwargs)
+        wrapped.__tool_name__ = tool_name
+        return wrapped
+    if callable(name):
+        return decorator(name)
+    return decorator
 
 class ToolSet:
     """
@@ -28,6 +45,21 @@ class ToolSet:
     All file operations are restricted to the given workdir.
     Paths escaping the workspace will be rejected.
     """
+
+    _FUNCSET: ClassVar[set[str]|None] = None
+
+    @property
+    def func_dict(self) -> dict[str, callable]:
+        if self._FUNCSET is None:
+            self._FUNCSET = set()
+
+            for attr_name in dir(self):
+                attr = getattr(self, attr_name)
+                tool_name = getattr(attr, "__tool_name__", None)
+                if tool_name:
+                    self._FUNCSET.add(tool_name)
+
+        return {name: getattr(self, name) for name in self._FUNCSET}
 
     def __init__(
         self, sandbox: ISandbox, main_path: Path, code_gold: TrackedRunOutput, data_gold
@@ -53,6 +85,7 @@ class ToolSet:
     def _relative_path(self, path: Path) -> str:
         return str(path.relative_to(self.workdir))
 
+    @as_tool
     def read_file(self, path: str) -> str:
         """
         Read a UTF-8 text file from the workspace.
@@ -71,7 +104,6 @@ class ToolSet:
             FileNotFoundError: If the file does not exist.
             ValueError: If the path is not a file or escapes the workspace.
         """
-        logger.info("using tool: read_file")
         p = self._resolve_path(path)
         if not p.exists():
             raise FileNotFoundError(path)
@@ -80,6 +112,7 @@ class ToolSet:
 
         return p.read_text(encoding="utf-8")
 
+    @as_tool
     def write_file(self, path: str, content: str) -> None:
         """
         Write full content to a file (overwrite or create).
@@ -95,11 +128,11 @@ class ToolSet:
         Returns:
             None
         """
-        logger.info("using tool: write_file")
         p = self._resolve_path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
 
+    @as_tool
     def apply_patch(self, path: str, diff: str) -> None:
         """
         Apply a unified diff patch to an existing file.
@@ -117,7 +150,6 @@ class ToolSet:
         Raises:
             subprocess.CalledProcessError: If the patch fails to apply.
         """
-        logger.info("using tool: apply_patch")
         p = self._resolve_path(path)
 
         with tempfile.NamedTemporaryFile("w+", delete=False) as f:
@@ -137,6 +169,7 @@ class ToolSet:
         finally:
             Path(patch_file).unlink(missing_ok=True)
 
+    @as_tool
     def list_files(self, path: str = ".", depth: int = 2) -> List[str]:
         """
         List files and directories under a given path with limited depth.
@@ -151,7 +184,6 @@ class ToolSet:
         Returns:
             A list of relative file and directory paths.
         """
-        logger.info("using tool: list_files")
         base = self._resolve_path(path)
         results: List[str] = []
 
@@ -166,6 +198,7 @@ class ToolSet:
         _walk(base, depth)
         return results
 
+    @as_tool
     def search(self, pattern: str, path: str = ".") -> List[Dict[str, object]]:
         """
         Search for a regex pattern in text files under a directory.
@@ -182,7 +215,6 @@ class ToolSet:
             - line: Line number (1-based)
             - text: Line content
         """
-        logger.info("using tool: search")
         base = self._resolve_path(path)
         regex = re.compile(pattern)
         matches: List[Dict[str, object]] = []
@@ -205,6 +237,7 @@ class ToolSet:
 
         return matches
 
+    @as_tool
     def extract_python_symbols(self, path: str) -> List[Dict[str, object]]:
         """
         Extract top-level Python symbols from a source file.
@@ -221,7 +254,6 @@ class ToolSet:
             - name: Symbol name
             - lineno: Line number where the symbol is defined
         """
-        logger.info("using tool: extract_python_symbols")
         p = self._resolve_path(path)
         tree = ast.parse(p.read_text(encoding="utf-8"))
 
@@ -239,6 +271,7 @@ class ToolSet:
 
         return symbols
 
+    @as_tool
     def test_run(self) -> Dict:
         """
         Run the main program in the sandbox and return the output.
@@ -255,7 +288,6 @@ class ToolSet:
             - max_memory: Maximum memory used (MB).
         """
 
-        logger.info("using tool: test_run")
         outpath = self.main_path.parent / "output.json"
         diffpath = self.main_path.parent / "diff.json"
         outpath.unlink(missing_ok=True)
@@ -272,6 +304,7 @@ class ToolSet:
             output["diff"] = None
         return output
 
+    @as_tool
     def finish(self, answer: str) -> str:
         """
         Finish the optimization process with a final answer.
@@ -356,6 +389,15 @@ class OptimizerService(IOptimizerService):
     def __init__(self, llm_service: ILLMService, sandbox_service: ISandboxService):
         self.llm_service = llm_service
         self.sandbox_service = sandbox_service
+        self.agent = Agent()
+
+        self.get_evaluate = functools.partial(dspy.Evaluate,
+            num_threads=24,
+            display_progress=True,
+            max_errors=999,
+            display_table=True,
+            failure_score=-999,
+        )
 
     def optimize_code(self, source_code: Path, test_case: Path) -> str:
         """Optimize the given source code and return the optimized code."""
@@ -371,21 +413,11 @@ class OptimizerService(IOptimizerService):
                 data_gold = json.load(f)
             examples = []
             toolset = ToolSet(sandbox, main_path, code_gold, data_gold)
-            func_dict = {
-                "read_file": toolset.read_file,
-                "write_file": toolset.write_file,
-                "apply_patch": toolset.apply_patch,
-                "list_files": toolset.list_files,
-                "search": toolset.search,
-                "extract_python_symbols": toolset.extract_python_symbols,
-                "test_run": toolset.test_run,
-                "finish": toolset.finish,
-            }
             example = dspy.Example(
                 question="optimize the function to make it run as fast as possible.",
                 answer="I have optimized the code.",
                 references=[main_path],
-                functions=func_dict,
+                functions=toolset.func_dict,
             )
             examples.append(example.with_inputs("question", "references", "functions"))
 
@@ -399,22 +431,18 @@ class OptimizerService(IOptimizerService):
                 if data["data_out"] != data_gold["data_out"]:
                     return -999
                 return code_gold.wall_time - code.wall_time
-
-            evaluate = dspy.Evaluate(
+            
+            evaluate = self.get_evaluate(
                 devset=examples,
                 metric=metric,
-                num_threads=24,
-                display_progress=True,
-                max_errors=999,
-                display_table=True,
-                failure_score=-999,
             )
-            agent = Agent()
-            x = evaluate(agent)
-            simba = dspy.SIMBA(metric=metric, max_steps=12, max_demos=10, bsize=1)
-            optimized_agent = simba.compile(agent, trainset=examples, seed=6793115)
-            evaluate(optimized_agent)
-            print(optimized_agent)
+            eval_result = evaluate(self.agent)
+            if eval_result.results[0][2] > 0:
+                logger.info("Optimization succeeded.")
+                optimized_code = main_path.read_text()
+                return optimized_code
+            else:
+                logger.warning("Optimization did not improve performance.")
 
         return source_code.read_text()
 

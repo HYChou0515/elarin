@@ -54,8 +54,16 @@ def test_simple_4(tmpdir: Path):
         )
     container = get_container()
     optimizer_service = container.optimizer_svc()
-    code = optimizer_service.optimize_code(src, test_case)
-    assert len(code) > 10
+    sandbox_svc = container.sandbox_svc()
+    opt_code = optimizer_service.optimize_code(src, test_case)
+    with open(tmpdir / "optimized.py", "w") as f:
+        f.write(opt_code)
+    with sandbox_svc.create_sandbox() as sandbox:
+        dst = sandbox.add_file(tmpdir / "optimized.py")
+        sandbox.add_file(test_case)
+        result = sandbox.run_program(dst)
+        assert result.status_code == 0
+        assert result.cpu_time < 2
 
 
 if __name__ == "__main__":

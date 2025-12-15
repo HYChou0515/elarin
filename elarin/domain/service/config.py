@@ -34,6 +34,8 @@ class ConfigService(IConfigService):
         # handler 自己也可以設 level（可選）
         handler.setLevel(self.config.logger.level)
 
+        for h in logger.handlers:
+            logger.removeHandler(h)
         logger.addHandler(handler)
 
         # 關鍵：避免傳到 root logger
